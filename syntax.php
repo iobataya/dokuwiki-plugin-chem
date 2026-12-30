@@ -1,60 +1,101 @@
 <?php
-if(!defined('DOKU_INC')) die();
-if(!defined('DOKU_PLUGIN')) define('DOKU_PLUGIN',DOKU_INC.'lib/plugins/');
-require_once(DOKU_PLUGIN.'syntax.php');
-class syntax_plugin_chem extends DokuWiki_Syntax_Plugin {
-  function getType(){ return 'formatting'; }
-  function getAllowedTypes() { return array('formatting', 'substition', 'disabled'); }
-  function getSort(){ return 158; }
-  function connectTo($mode) { $this->Lexer->addEntryPattern('<chem>(?=.*?</chem>)',$mode,'plugin_chem'); }
-  function postConnect() { $this->Lexer->addExitPattern('</chem>','plugin_chem'); }
 
-  function handle($match, $state, $pos, Doku_Handler $handler){
-    switch ($state) {
-        case DOKU_LEXER_ENTER     :return array($state, '');
-        case DOKU_LEXER_UNMATCHED :return array($state, $match);
-        case DOKU_LEXER_EXIT      :return array($state, '');
+use dokuwiki\Extension\SyntaxPlugin;
+
+if (!defined('DOKU_INC')) {
+    die();
+}
+
+class syntax_plugin_chem extends SyntaxPlugin
+{
+    public function getType(): string
+    {
+        return 'formatting';
     }
-    return array();
-  }
 
-  function render($mode, Doku_Renderer $renderer, $data) {
-    if($mode == 'xhtml' || $mode=='odt'){
-      list($state, $match) = $data;
-      switch ($state) {
-        case DOKU_LEXER_ENTER:break;
-        case DOKU_LEXER_UNMATCHED:
-          if($mode=='xhtml'){
-            // xhtml
-            $renderer->doc .= $this->getChemFormat($match);
-          }else{
-            // Open document format
-            if (!class_exists('ODTDocument')) {
-              $this->renderOdtChemFormat($renderer, $match);
+    public function getAllowedTypes(): array
+    {
+        return ['formatting', 'substition', 'disabled'];
+    }
+
+    public function getSort(): int
+    {
+        return 158;
+    }
+
+    public function getPType(): string
+    {
+        return 'normal';
+    }
+
+    public function connectTo($mode): void
+    {
+        $this->Lexer->addEntryPattern('<chem>(?=.*?</chem>)', $mode, 'plugin_chem');
+    }
+
+    public function postConnect(): void
+    {
+        $this->Lexer->addExitPattern('</chem>', 'plugin_chem');
+    }
+
+    public function handle($match, $state, $pos, Doku_Handler $handler): array
+    {
+        return match ($state) {
+            DOKU_LEXER_ENTER, DOKU_LEXER_EXIT => [$state, ''],
+            DOKU_LEXER_UNMATCHED => [$state, $match],
+            default => [],
+        };
+    }
+
+    public function render($mode, Doku_Renderer $renderer, $data): bool
+    {
+        if ($mode !== 'xhtml' && $mode !== 'odt') {
+            return false;
+        }
+
+        [$state, $match] = $data;
+
+        if ($state === DOKU_LEXER_UNMATCHED) {
+            if ($mode === 'xhtml') {
+                $renderer->doc .= $this->getChemFormat($match);
+            } elseif (!class_exists('ODTDocument')) {
+                $this->renderOdtChemFormat($renderer, $match);
             } else {
-              $c = $this->getChemFormat($match);
-              $renderer->generateSpansfromHTMLCode($c);
+                $renderer->generateSpansfromHTMLCode($this->getChemFormat($match));
             }
-          }
-          break;
-        case DOKU_LEXER_EXIT:break;
-      }
-      return true;
-    }
-    return false;
-  }
+        }
 
-  function getChemFormat($raw){
-    $pattern = array("/([A-Za-z\]\)]+)(0)/", "/[\|]?([0-9]*)[\^]/", "/([^ ][\]\)]?)[\|]?(([\-\+][0-9]*)|([0-9]*[\-\+]))/", "/([A-Z]|[a-z]|\)|\])([1-9][0-9]*)/");
-    $replace = array("\${1}<sup>\${2}</sup>", "<sup>\${1}</sup>", "\${1}<sup>\${2}</sup>","\${1}<sub>\${2}</sub>");
-    return preg_replace($pattern,$replace,$raw);
-  }
-  function getOdtChemFormat($raw){
-    $c = $this->getChemFormat($raw);
-    $pattern = array("/<sup>([^<]+)<\/sup>/","/<sub>([^<]+)<\/sub>/");
-    $replace = array("<text:span text:style-name=\"sup\">\${1}</text:span>",
-                       "<text:span text:style-name=\"sub\">\${1}</text:span>");
-    return preg_replace($pattern,$replace,$c);
-  }
- }
-?>
+        return true;
+    }
+
+    public function getChemFormat($raw)
+    {
+        $pattern = [
+            "/([A-Za-z\]\)]+)(0)/",
+            "/[\|]?([0-9]*)[\^]/",
+            "/([^ ][\]\)]?)[\|]?(([\-\+][0-9]*)|([0-9]*[\-\+]))/",
+            "/([A-Z]|[a-z]|\)|\])([1-9][0-9]*)/",
+        ];
+        $replace = [
+            "\${1}<sup>\${2}</sup>",
+            "<sup>\${1}</sup>",
+            "\${1}<sup>\${2}</sup>",
+            "\${1}<sub>\${2}</sub>",
+        ];
+        return preg_replace($pattern, $replace, $raw);
+    }
+
+    public function getOdtChemFormat($raw)
+    {
+        $c = $this->getChemFormat($raw);
+        $pattern = [
+            "/<sup>([^<]+)<\/sup>/",
+            "/<sub>([^<]+)<\/sub>/",
+        ];
+        $replace = [
+            "<text:span text:style-name=\"sup\">\${1}</text:span>",
+            "<text:span text:style-name=\"sub\">\${1}</text:span>",
+        ];
+        return preg_replace($pattern, $replace, $c);
+    }
+}
