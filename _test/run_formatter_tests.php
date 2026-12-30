@@ -67,6 +67,81 @@ $cases = [
             'Cl<text:span text:style-name="sup">-</text:span>',
         ],
     ],
+    // Tokenization: the intermediate representation contains no output markup.
+    [
+        'tokenize water',
+        'tokenize',
+        'H2O',
+        [['text', 'H'], ['subscript', '2'], ['text', 'O']],
+    ],
+    [
+        'tokenize explicit sulfate charge',
+        'tokenize',
+        'SO4|2-',
+        [['text', 'SO'], ['subscript', '4'], ['superscript', '2-']],
+    ],
+    [
+        'tokenize isotope',
+        'tokenize',
+        '|13^C',
+        [['superscript', '13'], ['text', 'C']],
+    ],
+    [
+        'tokenize reaction arrow',
+        'tokenize',
+        'H+ + OH- <-> H2O',
+        [
+            ['text', 'H'], ['superscript', '+'],
+            ['text', ' + OH'], ['superscript', '-'],
+            ['text', ' <-> H'], ['subscript', '2'], ['text', 'O'],
+        ],
+    ],
+    ['tokenize empty input', 'tokenize', '', []],
+
+    // Rendering: arrows and user-provided text must not become HTML markup.
+    [
+        'HTML reversible reaction',
+        'formatHtml',
+        'H+ + OH- <-> H2O',
+        'H<sup>+</sup> + OH<sup>-</sup> &lt;-&gt; H<sub>2</sub>O',
+    ],
+    [
+        'HTML reaction with coefficients',
+        'formatHtml',
+        '2H2 + O2 -> 2H2O',
+        '2H<sub>2</sub> + O<sub>2</sub> -&gt; 2H<sub>2</sub>O',
+    ],
+    [
+        'HTML escape literal tags',
+        'formatHtml',
+        '<b>H2O</b> & NaCl',
+        '&lt;b&gt;H<sub>2</sub>O&lt;/b&gt; &amp; NaCl',
+    ],
+    [
+        'HTML escape quotes',
+        'formatHtml',
+        "A & \"B\" 'C'",
+        'A &amp; &quot;B&quot; &apos;C&apos;',
+    ],
+    [
+        'ODT escape XML text',
+        'formatOdt',
+        '<b>H2O</b> & NaCl',
+        '&lt;b&gt;H<text:span text:style-name="sub">2</text:span>O&lt;/b&gt; &amp; NaCl',
+    ],
+    [
+        'HTML render tokens',
+        'renderHtml',
+        [['text', 'SO'], ['subscript', '4'], ['superscript', '2-']],
+        'SO<sub>4</sub><sup>2-</sup>',
+    ],
+    [
+        'ODT render tokens',
+        'renderOdt',
+        [['text', 'SO'], ['subscript', '4'], ['superscript', '2-']],
+        'SO<text:span text:style-name="sub">4</text:span><text:span text:style-name="sup">2-</text:span>',
+    ],
+
 ];
 
 // Treat PHP warnings and deprecation notices as test failures.
