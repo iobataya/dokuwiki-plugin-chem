@@ -1,6 +1,7 @@
 <?php
 
 use dokuwiki\Extension\SyntaxPlugin;
+use dokuwiki\plugin\chem\ChemicalFormatter;
 
 if (!defined('DOKU_INC')) {
     die();
@@ -70,32 +71,11 @@ class syntax_plugin_chem extends SyntaxPlugin
 
     public function getChemFormat($raw)
     {
-        $pattern = [
-            "/([A-Za-z\]\)]+)(0)/",
-            "/[\|]?([0-9]*)[\^]/",
-            "/([^ ][\]\)]?)[\|]?(([\-\+][0-9]*)|([0-9]*[\-\+]))/",
-            "/([A-Z]|[a-z]|\)|\])([1-9][0-9]*)/",
-        ];
-        $replace = [
-            "\${1}<sup>\${2}</sup>",
-            "<sup>\${1}</sup>",
-            "\${1}<sup>\${2}</sup>",
-            "\${1}<sub>\${2}</sub>",
-        ];
-        return preg_replace($pattern, $replace, $raw);
+        return ChemicalFormatter::formatHtml($raw);
     }
 
     public function getOdtChemFormat($raw)
     {
-        $c = $this->getChemFormat($raw);
-        $pattern = [
-            "/<sup>([^<]+)<\/sup>/",
-            "/<sub>([^<]+)<\/sub>/",
-        ];
-        $replace = [
-            "<text:span text:style-name=\"sup\">\${1}</text:span>",
-            "<text:span text:style-name=\"sub\">\${1}</text:span>",
-        ];
-        return preg_replace($pattern, $replace, $c);
+        return ChemicalFormatter::formatOdt($raw);
     }
 }
