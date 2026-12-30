@@ -57,13 +57,7 @@ class syntax_plugin_chem extends SyntaxPlugin
         [$state, $match] = $data;
 
         if ($state === DOKU_LEXER_UNMATCHED) {
-            if ($mode === 'xhtml') {
-                $this->renderTokens($renderer, ChemicalFormatter::tokenize($match));
-            } elseif (!class_exists('ODTDocument')) {
-                $this->renderOdtChemFormat($renderer, $match);
-            } else {
-                $renderer->generateSpansfromHTMLCode($this->getChemFormat($match));
-            }
+            $this->renderTokens($renderer, ChemicalFormatter::tokenize($match));
         }
 
         return true;
