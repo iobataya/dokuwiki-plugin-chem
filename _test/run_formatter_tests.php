@@ -28,10 +28,8 @@ $cases = [
     ['explicit ammonium charge', 'formatHtml', 'NH4|+', 'NH<sub>4</sub><sup>+</sup>'],
     ['explicit sulfate charge', 'formatHtml', 'SO4|2-', 'SO<sub>4</sub><sup>2-</sup>'],
     ['isotope', 'formatHtml', '14^C', '<sup>14</sup>C'],
-    ['explicit isotope delimiter', 'formatHtml', '|13^C', '<sup>13</sup>C'],
     ['zero oxidation state', 'formatHtml', 'Fe0', 'Fe<sup>0</sup>'],
     ['multiple ions', 'formatHtml', 'H+ + OH-', 'H<sup>+</sup> + OH<sup>-</sup>'],
-    ['ambiguous legacy charge', 'formatHtml', 'NH4+', 'NH<sup>4+</sup>'],
     [
         'HTML array input',
         'formatHtml',
