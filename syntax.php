@@ -58,7 +58,7 @@ class syntax_plugin_chem extends SyntaxPlugin
 
         if ($state === DOKU_LEXER_UNMATCHED) {
             if ($mode === 'xhtml') {
-                $renderer->doc .= $this->getChemFormat($match);
+                $this->renderTokens($renderer, ChemicalFormatter::tokenize($match));
             } elseif (!class_exists('ODTDocument')) {
                 $this->renderOdtChemFormat($renderer, $match);
             } else {
@@ -67,6 +67,32 @@ class syntax_plugin_chem extends SyntaxPlugin
         }
 
         return true;
+    }
+
+    /**
+     * Render tokens through the DokuWiki renderer instead of injecting HTML.
+     *
+     * @param list<array{0: string, 1: string}> $tokens
+     */
+    private function renderTokens(Doku_Renderer $renderer, array $tokens): void
+    {
+        foreach ($tokens as [$type, $text]) {
+            switch ($type) {
+                case ChemicalFormatter::TOKEN_SUBSCRIPT:
+                    $renderer->subscript_open();
+                    $renderer->cdata($text);
+                    $renderer->subscript_close();
+                    break;
+                case ChemicalFormatter::TOKEN_SUPERSCRIPT:
+                    $renderer->superscript_open();
+                    $renderer->cdata($text);
+                    $renderer->superscript_close();
+                    break;
+                default:
+                    $renderer->cdata($text);
+                    break;
+            }
+        }
     }
 
     public function getChemFormat($raw)
